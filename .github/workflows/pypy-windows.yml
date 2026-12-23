@@ -13,9 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: master, ref: 4cd8b056b038266a5652e036ea7f1bbf20f8cb1c}
-          - {name: pr-325, ref: 106611e538c4c2899d514d7929a32415ad17313a}
-          - {name: with-fix, ref: 2cf64772146c6a176fdb41dc88b149ebd3528c57}
+          - {name: with-fix, ref: d3b2a434469daa2c6fd481afd434a2055a154a2f}
     steps:
       - uses: actions/checkout@v7
         with:

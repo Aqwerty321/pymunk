@@ -1,0 +1,57 @@
+name: PyPy Windows crash check
+on:
+  push:
+    branches: [tmp/pypy-windows-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: master, ref: 4cd8b056b038266a5652e036ea7f1bbf20f8cb1c}
+          - {name: pr-325, ref: 106611e538c4c2899d514d7929a32415ad17313a}
+          - {name: with-fix, ref: 2cf64772146c6a176fdb41dc88b149ebd3528c57}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "pypy-3.11"
+      - run: python -m pip install .
+      - name: Run
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP"
+          cat > repro.py <<'PY'
+          import gc
+          import pymunk
+
+          def make():
+              s = pymunk.Space()
+              b = pymunk.Body(1, 1)
+              s.add(b, pymunk.Circle(b, 1), pymunk.Circle(s.static_body, 1))
+              s.on_collision(0, 0, separate=lambda *a: None)
+              s.step(0.01)
+
+          for i in range(300):
+              make()
+              if i % 10 == 0:
+                  gc.collect()
+          print("ok")
+          PY
+          python --version
+          set +e
+          for i in 1 2 3 4 5; do
+            python repro.py > r.txt 2>&1; echo "RESULT repro $i exit $? $(tail -n 1 r.txt | cut -c1-120)"
+          done
+          for i in 1 2 3 4 5 6 7 8; do
+            python -m pymunk.tests > s.txt 2>&1; echo "RESULT suite $i exit $? $(tail -n 1 s.txt | cut -c1-160)"
+          done
+          exit 0
